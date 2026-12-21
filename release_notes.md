@@ -1,5 +1,9 @@
 ## esmini-dependencies release notes
 
+### 2026-12-26 models-v0.0.0
+
+Test release models
+
 ### 2026-11-17 sumo-v1.28.0_1
 
 New libraries:
