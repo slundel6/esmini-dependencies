@@ -1,0 +1,53 @@
+name: Build & release GoogleTest
+
+on:
+  push:
+    tags:
+      - gtest-v[0-9]+.[0-9]+*
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+
+    steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup_tools_shared
+
+      - name: Build GoogleTest
+        shell: bash
+        run: bash ./gtest/generate_gtest_libs.sh
+
+      - name: Bundle package
+        shell: bash
+        run: |
+          case "${{ matrix.os }}" in
+            ubuntu-22.04) ARCHIVE_NAME="gtest-linux.tar.xz"   ; FOLDER_NAME="linux" ;;
+            windows-2022) ARCHIVE_NAME="gtest-windows.tar.xz" ; FOLDER_NAME="v10" ;;
+          esac
+
+          tar -cJvf "$ARCHIVE_NAME" -C "googletest_$FOLDER_NAME" "$FOLDER_NAME"
+          echo "ARCHIVE_NAME=$ARCHIVE_NAME" >> "$GITHUB_ENV"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARCHIVE_NAME }}
+          path: ${{ env.ARCHIVE_NAME }}
+          if-no-files-found: error
+
+  release:
+    needs: [build]
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/release.yml
